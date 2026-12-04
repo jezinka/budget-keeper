@@ -31,7 +31,6 @@ def process_messages(gmail_service, results):
                                                         body={'removeLabelIds': [LABEL_ID]}
                                                         ).execute()
                 logging.debug(f'message {msg_id} label removed')
-                producer.send_log_to_rabbitmq('INFO', f"{str(message)}: saved successfully")
 
             except Exception as err:
                 retries[msg_id] = retries.get(msg_id, 0) + 1
@@ -65,7 +64,6 @@ def process_purchase_info_messages(gmail_service, results):
                                                         body={'removeLabelIds': [ADDITION_INFO_LABEL_ID]}
                                                         ).execute()
                 logging.debug(f'purchase info message {msg_id} label removed')
-                producer.send_log_to_rabbitmq('INFO', f"purchase info {msg_id}: saved successfully")
 
             except Exception as err:
                 retries[msg_id] = retries.get(msg_id, 0) + 1
