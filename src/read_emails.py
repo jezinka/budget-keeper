@@ -178,10 +178,20 @@ def extract_jsonld_from_html(html_text):
         content = script.string if script.string is not None else script.get_text()
         if not content:
             continue
-        content = html.unescape(content).strip()
+        content = content.strip()
         try:
-            parsed = json.loads(content)
-            results.append(parsed)
+            # parse first, unescape after: &quot; in a value (e.g. a seller named "Hektor") would break the JSON
+            results.append(_unescape_strings(json.loads(content)))
         except json.JSONDecodeError as e:
             results.append({"_raw": content, "_error": str(e)})
     return results
+
+
+def _unescape_strings(value):
+    if isinstance(value, str):
+        return html.unescape(value)
+    if isinstance(value, list):
+        return [_unescape_strings(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _unescape_strings(v) for k, v in value.items()}
+    return value

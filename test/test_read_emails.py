@@ -1,6 +1,6 @@
 import unittest
 
-from src.read_emails import prepare_message_dict, parse_purchase_info, parse_donation
+from src.read_emails import prepare_message_dict, parse_purchase_info, parse_donation, extract_jsonld_from_html
 
 
 class TestReadMails(unittest.TestCase):
@@ -129,6 +129,22 @@ class TestParseSiepomaga(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_donation(headers)
 
+
+
+class TestExtractJsonLd(unittest.TestCase):
+    def test_quoted_seller_name_does_not_break_json(self):
+        html_body = """<html><head><script type="application/ld+json">
+        {"@context": "http://schema.org", "@type": "Order",
+         "seller": {"@type": "Organization", "name": "&quot;Hektor&quot; Sp&oacute;łka Jawna"},
+         "acceptedOffer": [{"@type": "Offer", "itemOffered": {"@type": "Product", "name": "Kredki &amp; farby"}}],
+         "price": "51.92", "orderDate": "3.08.2026, 18:13"}
+        </script></head><body>Płatność 51,92 zł</body></html>"""
+
+        items = extract_jsonld_from_html(html_body)
+
+        self.assertEqual('"Hektor" Spółka Jawna', items[0]['seller']['name'])
+        self.assertEqual({'price': '51.92', 'name': 'Kredki & farby', 'orderDate': '3.08.2026, 18:13'},
+                         parse_purchase_info(items, html_body))
 
 if __name__ == '__main__':
     unittest.main()
